@@ -1,9 +1,5 @@
-public import Environment_Core
+public import Environment
 public import File_System
-
-#if !os(WASI)
-    import Environment
-#endif
 
 extension File.Cache {
     #if !os(WASI)

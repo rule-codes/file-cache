@@ -25,7 +25,6 @@ let package = Package(
                 .product(name: "RFC 1950", package: "ietf-rfc-1950"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Thread Pool", package: "thread"),
-                .product(name: "Environment Core", package: "environment"),
                 .product(name: "Environment", package: "environment"),
                 .product(
                     name: "ISO 9945 Kernel Time",
@@ -42,7 +41,6 @@ let package = Package(
                 .product(name: "FIPS 180-4", package: "fips-180-4"),
                 .product(name: "File System Test Support", package: "file-system"),
                 .product(name: "Thread Pool", package: "thread"),
-                .product(name: "Environment Core", package: "environment"),
                 .product(name: "Environment", package: "environment"),
             ]
         ),
