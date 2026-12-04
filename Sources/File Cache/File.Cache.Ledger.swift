@@ -1,4 +1,4 @@
-@_exported public import File_System
+import File_System
 import Lock
 
 extension File.Cache {
@@ -8,15 +8,6 @@ extension File.Cache {
     /// A lock owns the count because a cache is kept from synchronous code as well as from tasks, so no actor can
     /// own it; its body only reads and writes the count, never a file.
     final class Ledger: Sendable {
-        struct Count {
-            /// What was counted plus what was kept since; nil until the directory is first counted.
-            var held: Int?
-            /// Whether a keep is counting the directory and removing entries now.
-            var trimming = false
-            /// What was kept while the directory was being counted.
-            var pending = 0
-        }
-
         let count = Lock(Count())
     }
 }

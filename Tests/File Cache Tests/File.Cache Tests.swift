@@ -152,7 +152,7 @@ import Thread_Pool
             #expect(try Self.names(directory) == Set([a, c, d].map { $0.hex + ".entry" }))
             #expect(cache.bytes(for: b) == nil)
             let unlimited = File.Cache(directory)
-            for index in 0..<4 { try unlimited.keep(Self.payload, for: Self.key("more \(index)")) }
+            try (0..<4).forEach { index in try unlimited.keep(Self.payload, for: Self.key("more \(index)")) }
             #expect(try Self.names(directory).count == 7)
         }
     }
@@ -160,7 +160,7 @@ import Thread_Pool
     @Test func `a cache that must leave more free than the disk has keeps nothing, and one that leaves nothing keeps all`() throws {
         try Self.temporary { directory in
             let greedy = File.Cache(directory, limit: .leaving(0))
-            for index in 0..<3 { try greedy.keep(Self.payload, for: Self.key("kept \(index)")) }
+            try (0..<3).forEach { index in try greedy.keep(Self.payload, for: Self.key("kept \(index)")) }
             #expect(try Self.names(directory).count == 3)
             let modest = File.Cache(directory, limit: .leaving(.max))
             try modest.keep(Self.payload, for: Self.key("gone"))
