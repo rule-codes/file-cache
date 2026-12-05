@@ -170,7 +170,7 @@ import Thread_Pool
 
     @Test func `the forms on a thread pool keep and read back what the others do, and trim past the limit`() async throws {
         try await Self.temporary { directory in
-            let pool = Kernel.Thread.Pool()
+            let pool = POSIX.Kernel.Thread.Pool()
             defer { pool.shutdown() }
             let entry = Self.payload.count + 64
             let cache = File.Cache(File.Directory(directory.path / "deep"), limit: .bytes(entry * 7 / 2))

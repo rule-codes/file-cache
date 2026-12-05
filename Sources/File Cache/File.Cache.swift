@@ -2,7 +2,7 @@ public import Byte
 public import Environment
 import FIPS_180_4_Digest
 public import File_System
-import RFC_1950
+import IETF_RFC_1950
 public import Thread_Pool
 
 #if !os(Windows)
@@ -254,7 +254,7 @@ extension File.Cache {
     /// Marks an entry as just used, by setting its times to now, so that it is removed after those used before it.
     static func used(_ file: File) {
         #if !os(Windows)
-            let now = ISO.`9945`.Kernel.Time.realtime()
+            let now = Time.Instant.realtime()
             do throws(Kernel.File.Times.Error) {
                 try Kernel.File.Times.set(access: now, modification: now, at: file.path.view)
             } catch {}
@@ -273,10 +273,10 @@ extension File.Cache {
         }
         var files: [(path: File.Path, size: Int, used: Kernel.Time)] = []
         for entry in entries where Swift.String(entry.name)?.hasSuffix(".entry") == true {
-            guard let path = entry.pathIfValid else { continue }
+            guard let path = entry.validPath else { continue }
             do throws(Kernel.File.Stats.Error) {
                 let info = try File.System.Stat.info(at: path)
-                files.append((path, Int(info.size.underlying), info.modificationTime))
+                files.append((path, Int(info.size.underlying), info.times.modification))
             } catch {
                 continue
             }
@@ -287,7 +287,7 @@ extension File.Cache {
         for file in files.sorted(by: { $0.used < $1.used }) {
             guard total > goal else { break }
             do throws(File.System.Delete.Error) {
-                try File(file.path).delete.ifExists()
+                try File(file.path).delete.existing()
                 total -= file.size
             } catch {
                 continue

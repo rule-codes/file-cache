@@ -22,7 +22,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "FIPS 180-4 Digest", package: "fips-180-4"),
-                .product(name: "RFC 1950", package: "ietf-rfc-1950"),
+                .product(name: "IETF RFC 1950", package: "ietf-rfc-1950"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Thread Pool", package: "thread"),
                 .product(name: "Environment", package: "environment"),
