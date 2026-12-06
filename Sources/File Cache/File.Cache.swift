@@ -3,7 +3,7 @@ public import Environment
 import FIPS_180_4_Digest
 public import File_System
 import IETF_RFC_1950
-public import Thread_Pool
+public import Thread
 
 #if !os(Windows)
     import ISO_9945_Kernel_Time
@@ -135,10 +135,10 @@ extension File.Cache {
 extension File.Cache {
     /// `bytes(for:)`, with the file read on a thread of `pool`, so that no thread of the cooperative pool waits for
     /// the disk; nil also when the pool cannot take the read.
-    public func bytes(for key: Key, on pool: Kernel.Thread.Pool) async -> [Byte]? {
+    public func bytes(for key: Key, on pool: Thread.Pool) async -> [Byte]? {
         guard let file = file(for: key) else { return nil }
         let entry: [Byte]?
-        do throws(Kernel.Thread.Pool.Error) {
+        do throws(Thread.Pool.Error) {
             entry = try await pool.run { () -> [Byte]? in
                 do throws(File.System.Read.Full.Error) {
                     return try file.read.bytes()
@@ -150,7 +150,7 @@ extension File.Cache {
             return nil
         }
         guard let entry, let payload = Self.payload(entry, key: key) else { return nil }
-        do throws(Kernel.Thread.Pool.Error) {
+        do throws(Thread.Pool.Error) {
             try await pool.run { Self.used(file) }
         } catch {}
         return payload
@@ -158,12 +158,12 @@ extension File.Cache {
 
     /// `keep(_:for:)`, with the directory made, the entry written and, past the limit, the entries counted and
     /// removed on threads of `pool`; the entry itself is made by the caller.
-    public func keep(_ bytes: [Byte], for key: Key, on pool: Kernel.Thread.Pool) async throws(Error) {
+    public func keep(_ bytes: [Byte], for key: Key, on pool: Thread.Pool) async throws(Error) {
         guard let file = file(for: key) else { return }
         let entry = Self.entry(bytes, key: key)
         let count = entry.count
         let directory = directory
-        do throws(Either<Kernel.Thread.Pool.Error, Error>) {
+        do throws(Either<Thread.Pool.Error, Error>) {
             try await pool.run { () throws(Error) in
                 do throws(File.System.Create.Directory.Error) {
                     try directory.create.recursive()
@@ -184,7 +184,7 @@ extension File.Cache {
         }
         guard let limit = bound(), ledger.kept(count, within: limit) else { return }
         let left: Int
-        do throws(Kernel.Thread.Pool.Error) {
+        do throws(Thread.Pool.Error) {
             left = try await pool.run { [self] in trimmed(to: limit) }
         } catch {
             left = 0
@@ -271,7 +271,7 @@ extension File.Cache {
         } catch {
             return 0
         }
-        var files: [(path: File.Path, size: Int, used: Kernel.Time)] = []
+        var files: [(path: File.Path, size: Int, used: Time.Instant)] = []
         for entry in entries where Swift.String(entry.name)?.hasSuffix(".entry") == true {
             guard let path = entry.validPath else { continue }
             do throws(Kernel.File.Stats.Error) {
