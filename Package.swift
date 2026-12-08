@@ -8,7 +8,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
-        .package(url: "https://github.com/rule-codes/fips-180-4", branch: "main"),
+        .package(url: "https://github.com/rule-codes/nist-fips-180-4", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1950", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
@@ -21,7 +21,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Byte", package: "byte"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "FIPS 180-4 Digest", package: "fips-180-4"),
+                .product(name: "FIPS 180-4 Digest", package: "nist-fips-180-4"),
                 .product(name: "IETF RFC 1950", package: "ietf-rfc-1950"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Thread", package: "thread"),
@@ -38,7 +38,7 @@ let package = Package(
             dependencies: [
                 .target(name: "File Cache"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "FIPS 180-4", package: "fips-180-4"),
+                .product(name: "FIPS 180-4", package: "nist-fips-180-4"),
                 .product(name: "File System Test Support", package: "file-system"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Environment", package: "environment"),
