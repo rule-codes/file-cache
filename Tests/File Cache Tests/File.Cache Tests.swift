@@ -15,7 +15,6 @@ import Thread
 
     static let payload: [Byte] = (0..<100_000).map { Byte(bitPattern: UInt8(truncatingIfNeeded: $0 &* 7)) }
 
-    /// The names in a directory.
     static func names(_ directory: File.Directory) throws -> Set<Swift.String> {
         Set(try File.Directory.Contents.list(at: directory).compactMap { Swift.String($0.name) })
     }
@@ -57,7 +56,6 @@ import Thread
             #expect(File.Cache.number(entry, at: 8) == 1)
             #expect(Array(entry[16..<48]) == key.digest.bytes)
             #expect(File.Cache.number(entry, at: 48) == UInt64(payload.count))
-            // RFC 1950's example: the Adler-32 of "Wikipedia".
             #expect(File.Cache.number(entry, at: 56) == 0x11E6_0398)
             #expect(Array(entry[64...]) == payload)
         }
@@ -130,8 +128,8 @@ import Thread
             let cache = File.Cache(directory)
             let key = Self.key("one")
             try await withThrowingTaskGroup(of: Void.self) { group in
-                [Self.payload, []].forEach { payload in
-                    (1...4).forEach { _ in group.addTask { try cache.keep(payload, for: key) } }
+                for payload in [Self.payload, []] {
+                    for _ in 1...4 { group.addTask { try cache.keep(payload, for: key) } }
                 }
                 try await group.waitForAll()
             }
@@ -152,7 +150,7 @@ import Thread
             #expect(try Self.names(directory) == Set([a, c, d].map { $0.hex + ".entry" }))
             #expect(cache.bytes(for: b) == nil)
             let unlimited = File.Cache(directory)
-            try (0..<4).forEach { index in try unlimited.keep(Self.payload, for: Self.key("more \(index)")) }
+            for index in 0..<4 { try unlimited.keep(Self.payload, for: Self.key("more \(index)")) }
             #expect(try Self.names(directory).count == 7)
         }
     }
@@ -160,7 +158,7 @@ import Thread
     @Test func `a cache that must leave more free than the disk has keeps nothing, and one that leaves nothing keeps all`() throws {
         try Self.temporary { directory in
             let greedy = File.Cache(directory, limit: .leaving(0))
-            try (0..<3).forEach { index in try greedy.keep(Self.payload, for: Self.key("kept \(index)")) }
+            for index in 0..<3 { try greedy.keep(Self.payload, for: Self.key("kept \(index)")) }
             #expect(try Self.names(directory).count == 3)
             let modest = File.Cache(directory, limit: .leaving(.max))
             try modest.keep(Self.payload, for: Self.key("gone"))

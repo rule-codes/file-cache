@@ -10,18 +10,11 @@ public import Thread
 #endif
 
 extension File {
-    /// Bytes kept in a directory under keys, one file an entry, to be read back by a later run instead of being
-    /// made again. It is a cache: an entry may be missing, cut short, damaged or replaced at any time, and each of
-    /// those is a miss, never an error.
     public struct Cache: Sendable {
-        /// Where the entries are kept; made when the first is kept.
         public let directory: File.Directory
 
-        /// How much the entries' files may hold together before the least recently used are removed, or nil to
-        /// remove none.
         public let limit: Limit?
 
-        /// What this value and its copies know of the bytes the entries hold.
         let ledger: Ledger
 
         public init(_ directory: File.Directory, limit: Limit? = nil) {
@@ -33,8 +26,6 @@ extension File {
 }
 
 extension File.Cache {
-    /// The bytes kept under a key, or nil when there are none, or the entry is cut short, damaged or of another
-    /// key.
     public func bytes(for key: Key) -> [Byte]? {
         guard let file = file(for: key) else { return nil }
         let payload: [Byte]?
@@ -47,8 +38,6 @@ extension File.Cache {
         return payload
     }
 
-    /// Keeps bytes under a key, replacing what was there: written whole under a temporary name, then renamed into
-    /// place, without waiting for the disk.
     public func keep(_ bytes: [Byte], for key: Key) throws(Error) {
         guard let file = file(for: key) else { return }
         do throws(File.System.Create.Directory.Error) {
@@ -65,7 +54,6 @@ extension File.Cache {
         if let limit = bound(), ledger.kept(entry.count, within: limit) { ledger.trimmed(trimmed(to: limit)) }
     }
 
-    /// The entry's file: its key in hex, then `.entry`.
     func file(for key: Key) -> File? {
         do throws(File.Path.Component.Error) {
             return directory[try File.Path.Component(key.hex + ".entry")]
@@ -76,34 +64,28 @@ extension File.Cache {
 }
 
 extension File.Cache {
-    /// The entries' format, which every entry states after the magic: raised whenever the layout of an entry
-    /// changes, so entries of an earlier format are simply missed.
     static let format: UInt64 = 1
 
-    /// The start of every entry.
     static let magic: [Byte] = Array("FILECACH".utf8).map(Byte.init(bitPattern:))
 
-    /// The bytes before the payload of an entry under a key: the magic, the format, the key's digest, the
-    /// payload's length and its Adler-32; 64 for a SHA-256 key.
     static func header(_ key: Key) -> Int {
         8 + 8 + key.digest.bytes.count + 8 + 8
     }
 
     static func number(_ value: UInt64, into bytes: inout [Byte]) {
-        (0..<8).forEach { index in
+        for index in 0..<8 {
             bytes.append(Byte(bitPattern: UInt8(truncatingIfNeeded: value >> (8 * UInt64(index)))))
         }
     }
 
     static func number(_ bytes: [Byte], at offset: Int) -> UInt64 {
         var value: UInt64 = 0
-        (0..<8).reversed().forEach { index in
+        for index in (0..<8).reversed() {
             value = value << 8 | UInt64(bytes[offset + index].bitPattern)
         }
         return value
     }
 
-    /// An entry: the header, then the payload.
     static func entry(_ payload: [Byte], key: Key) -> [Byte] {
         var entry: [Byte] = []
         entry.reserveCapacity(header(key) + payload.count)
@@ -116,7 +98,6 @@ extension File.Cache {
         return entry
     }
 
-    /// The payload of an entry, or nil when it is not a whole entry of this key.
     static func payload(_ entry: [Byte], key: Key) -> [Byte]? {
         let digest = key.digest.bytes
         let header = header(key)
@@ -133,8 +114,6 @@ extension File.Cache {
 }
 
 extension File.Cache {
-    /// `bytes(for:)`, with the file read on a thread of `pool`, so that no thread of the cooperative pool waits for
-    /// the disk; nil also when the pool cannot take the read.
     public func bytes(for key: Key, on pool: Thread.Pool) async -> [Byte]? {
         guard let file = file(for: key) else { return nil }
         let entry: [Byte]?
@@ -156,8 +135,6 @@ extension File.Cache {
         return payload
     }
 
-    /// `keep(_:for:)`, with the directory made, the entry written and, past the limit, the entries counted and
-    /// removed on threads of `pool`; the entry itself is made by the caller.
     public func keep(_ bytes: [Byte], for key: Key, on pool: Thread.Pool) async throws(Error) {
         guard let file = file(for: key) else { return }
         let entry = Self.entry(bytes, key: key)
@@ -194,9 +171,6 @@ extension File.Cache {
 }
 
 extension File.Cache {
-    /// The bytes the entries may hold now: the limit's bytes, or for `leaving`, what the entries are known to hold
-    /// plus what the disk has free, less the bytes to leave; nil for no limit, or a disk whose free space cannot be
-    /// read.
     func bound() -> Int? {
         switch limit {
         case nil:
@@ -223,15 +197,11 @@ extension File.Cache {
 
 extension File.Cache {
     #if !os(WASI)
-        /// The directory `name` names in the user's caches, as the process's environment gives them now.
         public static func directory(_ name: Swift.String) -> File.Directory? {
             Self.directory(name, in: .current())
         }
     #endif
 
-    /// The directory `name` names in the user's caches as an environment gives them: under `$HOME/Library/Caches`
-    /// on Apple platforms, and elsewhere under `$XDG_CACHE_HOME`, or `$HOME/.cache` where that is unset or empty.
-    /// Nil where no home is known, a variable that is empty counting as unset, or where the path is not valid.
     public static func directory(_ name: Swift.String, in environment: Environment.Snapshot) -> File.Directory? {
         func given(_ key: Swift.String) -> Swift.String? {
             environment[key].flatMap { $0.isEmpty ? nil : $0 }
@@ -251,7 +221,6 @@ extension File.Cache {
 }
 
 extension File.Cache {
-    /// Marks an entry as just used, by setting its times to now, so that it is removed after those used before it.
     static func used(_ file: File) {
         #if !os(Windows)
             let now = Time.Instant.realtime()
@@ -261,9 +230,6 @@ extension File.Cache {
         #endif
     }
 
-    /// Counts the bytes of the entries' files and, past the limit, removes entries from the least recently used
-    /// (kept or read) on until they hold at most nine tenths of it; gives the bytes left. Other files in the
-    /// directory are neither counted nor removed. An entry another process removes meanwhile is skipped.
     func trimmed(to limit: Int) -> Int {
         let entries: [File.Directory.Entry]
         do throws(File.Directory.Contents.Error) {
