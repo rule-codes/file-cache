@@ -3,8 +3,7 @@ import Lock
 
 extension File.Cache {
     final class Ledger: Sendable {
-        // swift-linter:disable:next lock without reason
-        // REASON: guards the cache's byte count; the cache is kept from synchronous code as well as from tasks.
+        // SAFETY: guards the cache's byte count; the cache is kept from synchronous code as well as from tasks.
         let count = Lock(Count())
     }
 }
