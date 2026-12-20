@@ -1,8 +1,8 @@
 public import Byte
 public import Environment
-import FIPS_180_4_Digest
 public import File_System
 import IETF_RFC_1950
+import NIST_FIPS_180_4_Digest
 public import Thread
 
 #if !os(Windows)

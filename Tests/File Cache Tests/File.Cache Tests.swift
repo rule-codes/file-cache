@@ -1,6 +1,6 @@
 import Byte
-import FIPS_180_4
 import File_System_Test_Support
+import NIST_FIPS_180_4
 import Testing
 import Thread
 

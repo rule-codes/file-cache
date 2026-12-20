@@ -1,4 +1,4 @@
-public import FIPS_180_4_Digest
+public import NIST_FIPS_180_4_Digest
 
 extension File.Cache {
     public struct Key: Sendable, Hashable {
