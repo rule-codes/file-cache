@@ -123,7 +123,7 @@ import Thread
         }
     }
 
-    @Test func `processes keeping one entry at once leave one whole entry and nothing else`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `processes keeping one entry at once leave one whole entry and nothing else`() async throws {
         try await Self.temporary { directory in
             let cache = File.Cache(directory)
             let key = Self.key("one")
@@ -166,7 +166,7 @@ import Thread
         }
     }
 
-    @Test func `the forms on a thread pool keep and read back what the others do, and trim past the limit`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `the forms on a thread pool keep and read back what the others do, and trim past the limit`() async throws {
         try await Self.temporary { directory in
             let pool = Thread.Pool()
             defer { pool.shutdown() }
