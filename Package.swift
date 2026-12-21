@@ -21,7 +21,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Byte", package: "byte"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "NIST FIPS 180-4 Digest", package: "nist-fips-180-4"),
+                .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4"),
                 .product(name: "IETF RFC 1950", package: "ietf-rfc-1950"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Thread", package: "thread"),
