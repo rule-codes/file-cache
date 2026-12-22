@@ -5,9 +5,3 @@ extension File.Cache {
         case leaving(Int)
     }
 }
-
-extension File.Cache.Limit: ExpressibleByIntegerLiteral {
-    public init(integerLiteral bytes: Int) {
-        self = .bytes(bytes)
-    }
-}

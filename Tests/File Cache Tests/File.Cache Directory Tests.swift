@@ -23,6 +23,10 @@ extension File.Cache {
             }
         #endif
 
+        @Test func `a name without an environment is looked up in the process's own`() {
+            #expect(File.Cache.directory("Studio/Frames") == File.Cache.directory("Studio/Frames", in: .current()))
+        }
+
         @Test func `with no home, or an empty one, there is no directory`() {
             #expect(Self.directory([:]) == nil)
             #expect(Self.directory(["HOME": ""]) == nil)
