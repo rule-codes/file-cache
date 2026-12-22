@@ -198,13 +198,17 @@ extension File.Cache {
 extension File.Cache {
     #if !os(WASI)
         public static func directory(_ name: Swift.String) -> File.Directory? {
-            Self.directory(name, in: .current())
+            Self.directory(name) { Environment.read($0) }
         }
     #endif
 
     public static func directory(_ name: Swift.String, in environment: Environment.Snapshot) -> File.Directory? {
+        Self.directory(name) { environment[$0] }
+    }
+
+    static func directory(_ name: Swift.String, reading value: (Swift.String) -> Swift.String?) -> File.Directory? {
         func given(_ key: Swift.String) -> Swift.String? {
-            environment[key].flatMap { $0.isEmpty ? nil : $0 }
+            value(key).flatMap { $0.isEmpty ? nil : $0 }
         }
         #if canImport(Darwin)
             let base = given("HOME").map { $0 + "/Library/Caches" }
