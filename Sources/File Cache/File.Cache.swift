@@ -102,9 +102,9 @@ extension File.Cache {
         let digest = key.digest.bytes
         let header = header(key)
         guard entry.count >= header,
-            Array(entry[0..<8]) == magic,
+            entry[0..<8].elementsEqual(magic),
             number(entry, at: 8) == format,
-            Array(entry[16..<(16 + digest.count)]) == digest,
+            entry[16..<(16 + digest.count)].elementsEqual(digest),
             number(entry, at: 16 + digest.count) == UInt64(entry.count - header)
         else { return nil }
         let payload = Array(entry[header...])
@@ -210,14 +210,22 @@ extension File.Cache {
         func given(_ key: Swift.String) -> Swift.String? {
             value(key).flatMap { $0.isEmpty ? nil : $0 }
         }
+        func joined(_ base: Swift.String, _ infix: Swift.String) -> Swift.String {
+            var path = Swift.String()
+            path.reserveCapacity(base.utf8.count + infix.utf8.count + name.utf8.count)
+            path += base
+            path += infix
+            path += name
+            return path
+        }
         #if canImport(Darwin)
-            let base = given("HOME").map { $0 + "/Library/Caches" }
+            let path = given("HOME").map { joined($0, "/Library/Caches/") }
         #else
-            let base = given("XDG_CACHE_HOME") ?? given("HOME").map { $0 + "/.cache" }
+            let path = given("XDG_CACHE_HOME").map { joined($0, "/") } ?? given("HOME").map { joined($0, "/.cache/") }
         #endif
-        guard let base else { return nil }
+        guard let path else { return nil }
         do throws(Path::Path.Error) {
-            return try File.Directory(validating: base + "/" + name)
+            return try File.Directory(validating: path)
         } catch {
             return nil
         }
