@@ -3,7 +3,7 @@
     import Byte
     import File_Cache
     import File_System
-    import NIST_FIPS_180_4
+    import NIST_FIPS_180
     import Testing
     import Thread
 
@@ -15,7 +15,7 @@
         nonisolated(unsafe) static let cache: File.Cache = File.Cache(Self.folder)
 
         // SAFETY: as above.
-        nonisolated(unsafe) static let key = File.Cache.Key(digest: NIST.FIPS.`180-4`.Digest(bytes: Array(repeating: Byte(bitPattern: 1), count: 32)))
+        nonisolated(unsafe) static let key = File.Cache.Key(digest: NIST.FIPS.`180`.Digest(bytes: Array(repeating: Byte(bitPattern: 1), count: 32)))
 
         // SAFETY: as above.
         nonisolated(unsafe) static let payload: [Byte] = [Byte(bitPattern: 1)]
