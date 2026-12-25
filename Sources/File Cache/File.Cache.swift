@@ -180,17 +180,13 @@ extension File.Cache {
             return bytes
 
         case .leaving(let reserve):
-            #if os(Windows)
+            let free: UInt64
+            do throws(Kernel.File.System.Stats.Error) {
+                free = try directory.stat.available
+            } catch {
                 return nil
-            #else
-                let free: UInt64
-                do throws(Kernel.File.System.Stats.Error) {
-                    free = try directory.stat.available
-                } catch {
-                    return nil
-                }
-                return Swift.max(ledger.held + Int(clamping: free) - reserve, 0)
-            #endif
+            }
+            return Swift.max(ledger.held + Int(clamping: free) - reserve, 0)
         }
     }
 }
