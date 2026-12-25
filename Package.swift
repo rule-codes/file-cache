@@ -10,7 +10,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1950", branch: "main"),
-        .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main"),
@@ -26,11 +25,6 @@ let package = Package(
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Environment", package: "environment"),
-                .product(
-                    name: "ISO 9945 Kernel Time",
-                    package: "iso-9945",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
-                ),
             ]
         ),
         .testTarget(

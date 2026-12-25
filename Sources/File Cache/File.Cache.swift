@@ -5,10 +5,6 @@ import IETF_RFC_1950
 import NIST_FIPS_180
 public import Thread
 
-#if !os(Windows)
-    import ISO_9945_Kernel_Time
-#endif
-
 extension File {
     public struct Cache: Sendable {
         public let directory: File.Directory
@@ -230,12 +226,10 @@ extension File.Cache {
 
 extension File.Cache {
     static func used(_ file: File) {
-        #if !os(Windows)
-            let now = Time.Instant.realtime()
-            do throws(Kernel.File.Times.Error) {
-                try Kernel.File.Times.set(access: now, modification: now, at: file.path.view)
-            } catch {}
-        #endif
+        let now = Time.Instant.realtime()
+        do throws(Kernel.File.Times.Error) {
+            try Kernel.File.Times.set(access: now, modification: now, at: file.path.view)
+        } catch {}
     }
 
     func trimmed(to limit: Int) -> Int {
