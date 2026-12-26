@@ -47,6 +47,7 @@ extension File.Cache {
         } catch {
             throw .write(error)
         }
+        Self.used(file)
         if let limit = bound(), ledger.kept(entry.count, within: limit) { ledger.trimmed(trimmed(to: limit)) }
     }
 
@@ -148,6 +149,7 @@ extension File.Cache {
                 } catch {
                     throw .write(error)
                 }
+                Self.used(file)
             }
         } catch {
             switch error {
