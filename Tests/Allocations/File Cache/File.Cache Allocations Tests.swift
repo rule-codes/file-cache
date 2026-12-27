@@ -8,17 +8,13 @@
     import Thread
 
     extension Allocations {
-        // SAFETY: values set up once here; the tests only read them, one at a time, inside the allocation recorder.
-        nonisolated(unsafe) static let folder: File.Directory = File.Cache.directory("file-cache-allocations")!
+        static let folder: File.Directory = File.Cache.directory("file-cache-allocations")!
 
-        // SAFETY: as above.
-        nonisolated(unsafe) static let cache: File.Cache = File.Cache(Self.folder)
+        static let cache: File.Cache = File.Cache(Self.folder)
 
-        // SAFETY: as above.
-        nonisolated(unsafe) static let key = File.Cache.Key(digest: NIST.FIPS.`180`.SHA256.digest(Array(repeating: Byte(bitPattern: 1), count: 32)))
+        static let key = File.Cache.Key(digest: NIST.FIPS.`180`.SHA256.digest(Array(repeating: Byte(bitPattern: 1), count: 32)))
 
-        // SAFETY: as above.
-        nonisolated(unsafe) static let payload: [Byte] = [Byte(bitPattern: 1)]
+        static let payload: [Byte] = [Byte(bitPattern: 1)]
 
         @Test
         func `The directory of a name in the user's caches`() {
@@ -71,8 +67,8 @@
             let cache = Self.cache
             let key = Self.key
             do { try cache.keep(Self.payload, for: key) } catch {}
-            // CEILING: the entry's name and path, the bytes read and the payload returned, and two jobs handed to the pool.
-            await Self.record("File.Cache.bytes(for:on:)", expected: 21) {
+            // CEILING: the entry's name and path, the bytes read and the payload returned, and the job handed to the pool.
+            await Self.record("File.Cache.bytes(for:on:)", expected: 17) {
                 Benchmark.consume(await cache.bytes(for: key, on: Thread.Pool.shared))
             }
         }

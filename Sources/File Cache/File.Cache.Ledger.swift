@@ -1,3 +1,4 @@
+import Addition
 import File_System
 import Lock
 
@@ -12,12 +13,15 @@ extension File.Cache.Ledger {
     func kept(_ bytes: Int, within limit: Int) -> Bool {
         count.withLock { count in
             if count.trimming {
-                count.pending += bytes
+                count.pending = Addition.saturating(count.pending, bytes)
                 return false
             }
-            if let known = count.held, known + bytes <= limit {
-                count.held = known + bytes
-                return false
+            if let known = count.held {
+                let (held, isTooLarge) = Addition.reporting(known, bytes)
+                if !isTooLarge, held <= limit {
+                    count.held = held
+                    return false
+                }
             }
             count.trimming = true
             count.pending = 0
@@ -31,7 +35,7 @@ extension File.Cache.Ledger {
 
     func trimmed(_ left: Int) {
         count.withLock { count in
-            count.held = left + count.pending
+            count.held = Addition.saturating(left, count.pending)
             count.trimming = false
             count.pending = 0
         }

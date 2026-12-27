@@ -1,0 +1,9 @@
+[
+  {
+    "place": "Sources/File Cache/File.Cache.swift File.Cache.file unrun",
+    "digest": "7d52148e5e2ddd4e",
+    "claim": "unreachable",
+    "reason": "File.Path.Component refuses only a text that is empty, holds a separator, a NUL or a control character, or is no UTF-8. The text is key.hex, which is NIST.FIPS.180.Digest.hex: at most 128 of the digits 0 to 9 and a to f, followed by .entry. The initializer throws, so the compiler asks for the catch.",
+    "writer": 9615
+  }
+]

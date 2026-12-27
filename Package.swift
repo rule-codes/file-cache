@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
     products: [.library(name: "File Cache", targets: ["File Cache"])],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/addition", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
@@ -18,6 +19,7 @@ let package = Package(
         .target(
             name: "File Cache",
             dependencies: [
+                .product(name: "Addition", package: "addition"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),

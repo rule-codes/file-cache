@@ -23,7 +23,7 @@ extension File {
 
 extension File.Cache {
     public func bytes(for key: Key) -> [Byte]? {
-        guard let file = file(for: key) else { return nil }
+        let file = file(for: key)
         let payload: [Byte]?
         do throws(File.System.Read.Full.Error) {
             payload = Self.payload(try file.read.bytes(), key: key)
@@ -35,7 +35,7 @@ extension File.Cache {
     }
 
     public func keep(_ bytes: [Byte], for key: Key) throws(Error) {
-        guard let file = file(for: key) else { return }
+        let file = file(for: key)
         do throws(File.System.Create.Directory.Error) {
             try directory.create.recursive()
         } catch {
@@ -51,11 +51,11 @@ extension File.Cache {
         if let limit = bound(), ledger.kept(entry.count, within: limit) { ledger.trimmed(trimmed(to: limit)) }
     }
 
-    func file(for key: Key) -> File? {
+    func file(for key: Key) -> File {
         do throws(File.Path.Component.Error) {
             return directory[try File.Path.Component(key.hex + ".entry")]
         } catch {
-            return nil
+            return File(directory.path / "unnamed.entry")
         }
     }
 }
@@ -76,11 +76,7 @@ extension File.Cache {
     }
 
     static func number(_ bytes: [Byte], at offset: Int) -> UInt64 {
-        var value: UInt64 = 0
-        for index in (0..<8).reversed() {
-            value = value << 8 | UInt64(bytes[offset + index].bitPattern)
-        }
-        return value
+        bytes.dropFirst(offset).prefix(8).reversed().reduce(0) { $0 << 8 | UInt64($1.bitPattern) }
     }
 
     static func entry(_ payload: [Byte], key: Key) -> [Byte] {
@@ -98,13 +94,14 @@ extension File.Cache {
     static func payload(_ entry: [Byte], key: Key) -> [Byte]? {
         let digest = key.digest.bytes
         let header = header(key)
+        let rest = entry.dropFirst(header)
         guard entry.count >= header,
-            entry[0..<8].elementsEqual(magic),
+            entry.starts(with: magic),
             number(entry, at: 8) == format,
-            entry[16..<(16 + digest.count)].elementsEqual(digest),
-            number(entry, at: 16 + digest.count) == UInt64(entry.count - header)
+            entry.dropFirst(16).starts(with: digest),
+            number(entry, at: 16 + digest.count) == UInt64(rest.count)
         else { return nil }
-        let payload = Array(entry[header...])
+        let payload = Array(rest)
         guard number(entry, at: 24 + digest.count) == UInt64(IETF.RFC.`1950`.Adler32.checksum(payload)) else { return nil }
         return payload
     }
@@ -112,59 +109,22 @@ extension File.Cache {
 
 extension File.Cache {
     public func bytes(for key: Key, on pool: Thread.Pool) async -> [Byte]? {
-        guard let file = file(for: key) else { return nil }
-        let entry: [Byte]?
         do throws(Thread.Pool.Error) {
-            entry = try await pool.run { () -> [Byte]? in
-                do throws(File.System.Read.Full.Error) {
-                    return try file.read.bytes()
-                } catch {
-                    return nil
-                }
-            }
+            return try await pool.run { [self] () -> [Byte]? in bytes(for: key) }
         } catch {
             return nil
         }
-        guard let entry, let payload = Self.payload(entry, key: key) else { return nil }
-        do throws(Thread.Pool.Error) {
-            try await pool.run { Self.used(file) }
-        } catch {}
-        return payload
     }
 
     public func keep(_ bytes: [Byte], for key: Key, on pool: Thread.Pool) async throws(Error) {
-        guard let file = file(for: key) else { return }
-        let entry = Self.entry(bytes, key: key)
-        let count = entry.count
-        let directory = directory
         do throws(Either<Thread.Pool.Error, Error>) {
-            try await pool.run { () throws(Error) in
-                do throws(File.System.Create.Directory.Error) {
-                    try directory.create.recursive()
-                } catch {
-                    throw .directory(error)
-                }
-                do throws(File.System.Write.Atomic.Error) {
-                    try file.write.atomic(entry.span, options: .init(durability: .none))
-                } catch {
-                    throw .write(error)
-                }
-                Self.used(file)
-            }
+            try await pool.run { [self] () throws(Error) in try keep(bytes, for: key) }
         } catch {
             switch error {
             case .left(let refused): throw .pool(refused)
             case .right(let failed): throw failed
             }
         }
-        guard let limit = bound(), ledger.kept(count, within: limit) else { return }
-        let left: Int
-        do throws(Thread.Pool.Error) {
-            left = try await pool.run { [self] in trimmed(to: limit) }
-        } catch {
-            left = 0
-        }
-        ledger.trimmed(left)
     }
 }
 
@@ -184,8 +144,12 @@ extension File.Cache {
             } catch {
                 return nil
             }
-            return Swift.max(ledger.held + Int(clamping: free) - reserve, 0)
+            return Self.bound(held: ledger.held, free: free, reserve: reserve)
         }
+    }
+
+    static func bound(held: Int, free: UInt64, reserve: Int) -> Int {
+        Int(clamping: Swift.max(Int128(held) + Int128(free) - Int128(reserve), 0))
     }
 }
 
@@ -242,8 +206,7 @@ extension File.Cache {
             return 0
         }
         var files: [(path: File.Path, size: Int, used: Time.Instant)] = []
-        for entry in entries where Swift.String(entry.name)?.hasSuffix(".entry") == true {
-            guard let path = entry.validPath else { continue }
+        for path in entries.compactMap(\.validPath) where path.string.hasSuffix(".entry") {
             do throws(Kernel.File.Stats.Error) {
                 let info = try File.System.Stat.info(at: path)
                 files.append((path, Int(info.size.underlying), info.times.modification))
@@ -251,18 +214,28 @@ extension File.Cache {
                 continue
             }
         }
-        var total = files.reduce(0) { $0 + $1.size }
-        guard total > limit else { return total }
+        return Self.trimmed(files, to: limit) { path in
+            do throws(File.System.Delete.Error) {
+                try File(path).delete.existing()
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+
+    static func trimmed(
+        _ files: [(path: File.Path, size: Int, used: Time.Instant)],
+        to limit: Int,
+        removing remove: (File.Path) -> Bool
+    ) -> Int {
+        var total = files.reduce(Int128.zero) { $0 &+ Int128($1.size) }
+        guard total > limit else { return Int(clamping: total) }
         let goal = limit / 10 * 9
         for file in files.sorted(by: { $0.used < $1.used }) {
             guard total > goal else { break }
-            do throws(File.System.Delete.Error) {
-                try File(file.path).delete.existing()
-                total -= file.size
-            } catch {
-                continue
-            }
+            if remove(file.path) { total &-= Int128(file.size) }
         }
-        return total
+        return Int(clamping: total)
     }
 }
