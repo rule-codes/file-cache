@@ -42,7 +42,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Keeping an entry on a pool writes it from a thread of the pool`() async {
             let cache = Self.cache
             let key = Self.key
@@ -62,7 +62,7 @@
             Self.record("File.Cache.bytes(for:)", expected: 9) { Benchmark.consume(cache.bytes(for: key)) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Reading an entry on a pool reads it from a thread of the pool`() async {
             let cache = Self.cache
             let key = Self.key

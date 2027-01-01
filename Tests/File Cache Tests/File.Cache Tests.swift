@@ -1,6 +1,7 @@
 import Byte
 import File_System_Test_Support
 import NIST_FIPS_180
+import Standard_Library_Extensions_Test_Support
 import Testing
 import Thread
 
@@ -123,7 +124,7 @@ import Thread
         }
     }
 
-    @Test(.timeLimit(.minutes(1))) func `processes keeping one entry at once leave one whole entry and nothing else`() async throws {
+    @Test(.hang) func `processes keeping one entry at once leave one whole entry and nothing else`() async throws {
         try await Self.temporary { directory in
             let cache = File.Cache(directory)
             let key = Self.key("one")
@@ -180,7 +181,7 @@ import Thread
         }
     }
 
-    @Test(.timeLimit(.minutes(1))) func `on a thread pool a failure to keep is the one of the other form`() async throws {
+    @Test(.hang) func `on a thread pool a failure to keep is the one of the other form`() async throws {
         try await Self.temporary { directory in
             let pool = Thread.Pool()
             defer { pool.shutdown() }
@@ -196,7 +197,7 @@ import Thread
         }
     }
 
-    @Test(.timeLimit(.minutes(1))) func `a thread pool that is shut down keeps nothing and reads a miss`() async throws {
+    @Test(.hang) func `a thread pool that is shut down keeps nothing and reads a miss`() async throws {
         try await Self.temporary { directory in
             let pool = Thread.Pool()
             pool.shutdown()
@@ -312,7 +313,7 @@ import Thread
         #expect(ledger.kept(1, within: 10))
     }
 
-    @Test(.timeLimit(.minutes(1))) func `the forms on a thread pool keep and read back what the others do, and trim past the limit`() async throws {
+    @Test(.hang) func `the forms on a thread pool keep and read back what the others do, and trim past the limit`() async throws {
         try await Self.temporary { directory in
             let pool = Thread.Pool()
             defer { pool.shutdown() }
