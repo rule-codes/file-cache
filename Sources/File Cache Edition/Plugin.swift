@@ -12,10 +12,9 @@ extension Plugin {
         } catch {
             throw .tool(error)
         }
-        let output = context.pluginWorkDirectoryURL.appending(path: "File.Cache.Edition+Target.swift")
-        let listing = context.pluginWorkDirectoryURL.appending(path: "Listing.txt")
-        var lines: Set<String> = []
-        var files: Set<URL> = []
+        var facts: Set<String> = []
+        var sources: [String: URL] = [:]
+        var inputs: [URL] = []
 
         var compiler: URL?
         if !tool.lastPathComponent.hasSuffix("-tool") {
@@ -35,25 +34,70 @@ extension Plugin {
             }
             let size = attributes[.size] as? Int ?? 0
             let changed = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
-            lines.insert("fact\tcompiler \(real.path) \(size) \(changed)")
-            files.insert(real)
+            facts.insert("fact\tcompiler \(real.path) \(size) \(changed)")
+            inputs.append(real)
             for each in [target] + target.recursiveTargetDependencies {
                 for (name, file) in try Self.files(of: each) {
-                    lines.insert("file\t\(each.name)/\(name)\t\(file.path)")
-                    files.insert(file)
+                    sources["\(each.name)/\(name)"] = file
                 }
                 if let swift = each as? SwiftSourceModuleTarget {
-                    lines.insert("fact\tconditions \(swift.name) \(swift.compilationConditions.sorted())")
+                    facts.insert("fact\tconditions \(swift.name) \(swift.compilationConditions.sorted())")
                 }
                 if let clang = each as? ClangSourceModuleTarget {
-                    lines.insert("fact\tdefinitions \(clang.name) \(clang.preprocessorDefinitions.sorted())")
+                    facts.insert("fact\tdefinitions \(clang.name) \(clang.preprocessorDefinitions.sorted())")
                 }
             }
         } else {
-            lines.insert("none")
+            facts.insert("none")
         }
 
-        let text = lines.sorted().joined(separator: "\n")
+        let named = sources.sorted { $0.key < $1.key }
+        var commands: [Command] = []
+        var parts: [String] = []
+        for start in stride(from: 0, to: named.count, by: Self.filesInAPart) {
+            let files = named[start..<min(start + Self.filesInAPart, named.count)]
+            let part = "Part\(parts.count)"
+            parts.append(part)
+            commands.append(
+                try Self.command(
+                    "Edition of \(target.name), \(part)",
+                    tool: tool,
+                    in: context.pluginWorkDirectoryURL,
+                    suffix: ".\(part)",
+                    lines: files.map { "file\t\($0.key)\t\($0.value.path)" },
+                    inputs: files.map(\.value),
+                    arguments: ["part", part]
+                )
+            )
+        }
+        commands.append(
+            try Self.command(
+                "Edition of \(target.name)",
+                tool: tool,
+                in: context.pluginWorkDirectoryURL,
+                suffix: "",
+                lines: facts.sorted(),
+                inputs: inputs,
+                arguments: ["target"] + parts
+            )
+        )
+        return commands
+    }
+
+    static var filesInAPart: Int { 64 }
+
+    static func command(
+        _ displayName: String,
+        tool: URL,
+        in directory: URL,
+        suffix: String,
+        lines: [String],
+        inputs: [URL],
+        arguments: [String]
+    ) throws(Error) -> Command {
+        let output = directory.appending(path: "File.Cache.Edition+Target\(suffix).swift")
+        let listing = directory.appending(path: "Listing\(suffix).txt")
+        let text = lines.joined(separator: "\n")
         let unchanged: Bool
         do {
             unchanged = try String(contentsOf: listing, encoding: .utf8) == text
@@ -67,15 +111,13 @@ extension Plugin {
                 throw .listing(error)
             }
         }
-        return [
-            .buildCommand(
-                displayName: "Edition of \(target.name)",
-                executable: tool,
-                arguments: [listing.path, output.path],
-                inputFiles: [listing] + files.sorted { $0.path < $1.path },
-                outputFiles: [output]
-            )
-        ]
+        return .buildCommand(
+            displayName: displayName,
+            executable: tool,
+            arguments: [listing.path, output.path] + arguments,
+            inputFiles: [listing] + inputs,
+            outputFiles: [output]
+        )
     }
 
     static func files(of target: some Target) throws(Error) -> [(name: String, file: URL)] {

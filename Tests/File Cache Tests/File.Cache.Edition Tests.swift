@@ -44,11 +44,29 @@ import Testing
 
     @Test func `where no edition is true of the program, none is written`() throws {
         #expect(try Build.edition(listed: "none") == nil)
-        #expect(Build.source(stating: nil).contains("static let target: Self? = nil"))
+        #expect(Build.source(stating: nil, as: .target(joining: [])).contains("static let target: Self? = nil"))
+        #expect(Build.source(stating: nil, as: .target(joining: ["Part0"])).contains("static let target: Self? = nil"))
         let edition = Self.edition("a")
-        #expect(Build.source(stating: edition).contains("Self(hex: \"\(edition.digest.hex)\")"))
+        #expect(Build.source(stating: edition, as: .target(joining: [])).contains("static let target: Self? = Self(hex: \"\(edition.digest.hex)\")"))
         #expect(File.Cache.Edition(hex: edition.digest.hex) == edition)
         #expect(File.Cache.Edition(hex: "no digest") == nil)
+    }
+
+    @Test func `a part states its own edition, and the target joins every part to its own`() {
+        let edition = Self.edition("a")
+        let value = "Self(hex: \"\(edition.digest.hex)\")"
+        #expect(Build.source(stating: edition, as: .part("Part1")).contains("static let targetPart1: Self? = \(value)"))
+        let target = Build.source(stating: edition, as: .target(joining: ["Part0", "Part1"]))
+        #expect(target.contains("([targetPart0, targetPart1] as [Self?])"))
+        #expect(target.contains(".reduce(\(value))"))
+    }
+
+    @Test func `a build step is a part with its name or the target with its parts, and nothing else`() {
+        #expect(Build.Role(["part", "Part0"][...]) == .part("Part0"))
+        #expect(Build.Role(["target"][...]) == .target(joining: []))
+        #expect(Build.Role(["target", "Part0", "Part1"][...]) == .target(joining: ["Part0", "Part1"]))
+        #expect(Build.Role(["part"][...]) == nil)
+        #expect(Build.Role(["other"][...]) == nil)
     }
 
     @Test func `a listing that cannot be read, or holds another line, stops the build`() {
