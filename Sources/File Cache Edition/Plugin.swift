@@ -51,7 +51,7 @@ extension Plugin {
         ]
     }
 
-    static func files(of target: any Target) throws -> [(name: String, file: URL)] {
+    static func files(of target: some Target) throws -> [(name: String, file: URL)] {
         let root =
             switch target {
             case let binary as BinaryArtifactTarget: binary.artifactURL
