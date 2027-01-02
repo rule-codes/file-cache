@@ -69,6 +69,18 @@ import Testing
         #expect(Build.Role(["other"][...]) == nil)
     }
 
+    @Test func `a build step writes the source of its role to the file it is given, and stops without one`() throws {
+        try Self.temporary { directory in
+            let listing = File(directory.path / "listing")
+            let source = File(directory.path / "Edition.swift")
+            try listing.write.atomic([Byte](utf8: "none").span)
+            try Build.run(["tool", listing.path.string, source.path.string, "part", "Part0"])
+            let written = Swift.String(decoding: try source.read.bytes(), as: UTF8.self)
+            #expect(written == Build.source(stating: nil, as: .part("Part0")))
+            #expect(throws: Build.Error.self) { try Build.run(["tool", listing.path.string, source.path.string]) }
+        }
+    }
+
     @Test func `a listing that cannot be read, or holds another line, stops the build`() {
         #expect(throws: Build.Error.self) { try Build.edition(listed: "file\tA/gone.swift\t/no/such/file.swift") }
         #expect(throws: Build.Error.self) { try Build.edition(listed: "something") }
