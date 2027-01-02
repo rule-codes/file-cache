@@ -11,7 +11,7 @@ import Thread
     static let temporary = File.Directory.Temporary.Scope(prefix: "file-cache-tests")
 
     static func key(_ text: Swift.String) -> File.Cache.Key {
-        File.Cache.Key(digest: NIST.FIPS.`180`.SHA256.digest(Array(text.utf8).map(Byte.init(bitPattern:))))
+        File.Cache.Key(digest: NIST.FIPS.`180`.SHA256.digest([Byte](utf8: text)))
     }
 
     static let payload: [Byte] = (0..<100_000).map { Byte(bitPattern: UInt8(truncatingIfNeeded: $0 &* 7)) }
@@ -47,7 +47,7 @@ import Thread
         try Self.temporary { directory in
             let cache = File.Cache(directory)
             let key = Self.key("layout")
-            let payload: [Byte] = Array("Wikipedia".utf8).map(Byte.init(bitPattern:))
+            let payload: [Byte] = [Byte](utf8: "Wikipedia")
             try cache.keep(payload, for: key)
             #expect(try Self.names(directory) == [key.hex + ".entry"])
             let entry = try cache.file(for: key).read.bytes()

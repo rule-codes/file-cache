@@ -7,7 +7,7 @@ extension File.Cache.Edition.Build {
         case arguments
         case line(Swift.String)
         case path(Swift.String)
-        case read(Swift.String, File.System.Read.Full.Error)
+        case read(File.Path, File.System.Read.Full.Error)
         case write(File.System.Write.Atomic.Error)
     }
 }

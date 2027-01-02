@@ -63,7 +63,7 @@ extension File.Cache {
 extension File.Cache {
     static let format: UInt64 = 1
 
-    static let magic: [Byte] = "FILECACH".utf8.map(Byte.init(bitPattern:))
+    static let magic: [Byte] = [Byte](utf8: "FILECACH")
 
     static func header(_ key: Key) -> Int {
         8 + 8 + key.digest.bytes.count + 8 + 8

@@ -9,8 +9,9 @@ extension File.Cache.Edition {
 extension File.Cache.Edition.Build {
     package static func run(_ arguments: [Swift.String]) throws(Error) {
         guard arguments.count == 3 else { throw .arguments }
-        let edition = try edition(listed: Swift.String(decoding: try read(arguments[1]).map(\.bitPattern), as: UTF8.self))
-        let file = try file(arguments[2])
+        let listing = try read(try path(arguments[1]))
+        let edition = try edition(listed: Swift.String(decoding: listing, as: UTF8.self))
+        let file = File(try path(arguments[2]))
         do throws(File.System.Write.Atomic.Error) {
             try file.write.atomic([Byte](utf8: source(stating: edition)).span)
         } catch {
@@ -20,18 +21,17 @@ extension File.Cache.Edition.Build {
 }
 
 extension File.Cache.Edition.Build {
-    static func file(_ path: Swift.String) throws(Error) -> File {
+    static func path(_ argument: Swift.String) throws(Error) -> File.Path {
         do throws(Path::Path.Error) {
-            return File(try File.Path(validating: path))
+            return try File.Path(validating: argument)
         } catch {
-            throw .path(path)
+            throw .path(argument)
         }
     }
 
-    static func read(_ path: Swift.String) throws(Error) -> [Byte] {
-        let file = try file(path)
+    static func read(_ path: File.Path) throws(Error) -> [Byte] {
         do throws(File.System.Read.Full.Error) {
-            return try file.read.bytes()
+            return try File(path).read.bytes()
         } catch {
             throw .read(path, error)
         }
@@ -50,7 +50,7 @@ extension File.Cache.Edition.Build {
 
             case ("file", 3):
                 hasher.update(NIST.FIPS.`180`.SHA256.digest([Byte](utf8: fields[1])).bytes)
-                hasher.update(NIST.FIPS.`180`.SHA256.digest(try read(fields[2])).bytes)
+                hasher.update(NIST.FIPS.`180`.SHA256.digest(try read(try path(fields[2]))).bytes)
 
             default:
                 throw .line(Swift.String(line))
