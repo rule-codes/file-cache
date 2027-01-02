@@ -16,7 +16,7 @@ import Testing
     }
 
     @Test func `the build writes the edition of a target into it, and none where the native build system builds it`() {
-        let native = CommandLine.arguments.first?.contains("/out/Products/") == false
+        let native = CommandLine.arguments.contains { $0.contains(/\/[^\/-]+-[^\/-]+-[^\/]+\/(debug|release)\//) }
         #expect((File.Cache.Edition.target == nil) == native)
     }
 
